@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolyEdge Terminal — UMA Rule-Trap Shield &amp; Polymarket Quant Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <div class="brand-row">
+          <span class="brand-mark">PE</span>
+          <h1>PolyEdge Terminal</h1>
+          <span class="meta-tag mono" id="seatPill">Quant Seats: 50 / 50 left</span>
+        </div>
+        <p class="subtitle">
+          Trade the math. Dodge the oracle traps. &bull; Quoted UMA Clause-Diff Auditor &amp; Net-of-Fee CLOB Sizing
+        </p>
+      </div>
+      <div class="status-pill" id="engineStatus">Non-Custodial &bull; Engine Ready</div>
+    </header>
+
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="checker">1. Free UMA Trap Checker</button>
+      <button class="tab-btn" data-tab="disputes">2. Dispute Archive (10)</button>
+      <button class="tab-btn" data-tab="fills">3. Fill-Survival Logs</button>
+      <button class="tab-btn" data-tab="pricing">4. Pricing &amp; Local SDK</button>
+      <button class="tab-btn" data-tab="lab">5. Polytope Lab</button>
+    </nav>
+
+    <!-- TAB 1: FREE UMA TRAP CHECKER -->
+    <section id="tab-checker" class="tab-panel">
+      <div class="hero-card">
+        <h2>Audit Any Polymarket URL for Hidden UMA Settlement Traps</h2>
+        <p class="hero-sub">
+          Never trust a bare risk label. Paste a Polymarket event URL or slug (3 free uncached checks/day, no card) or load a live trap example to inspect exact quoted wording diffs.
+        </p>
+        <div class="checker-form">
+          <input id="umaUrlInput" type="text" placeholder="https://polymarket.com/event/fed-rate-cut-2026 or event-slug" />
+          <input id="umaApiKeyInput" type="password" placeholder="Optional Shield/Quant Key (pe_live_...)" class="mono" />
+          <button id="checkUmaBtn" class="btn btn-primary">Audit Rules</button>
+          <button id="loadTrapExampleBtn" class="btn btn-danger">Load Live Trap Example</button>
+        </div>
+        <div id="umaAlert" class="alert hidden"></div>
+      </div>
+
+      <div id="umaResultCard" class="panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2 id="umaResultTitle">Audit Result</h2>
+            <div class="meta-row" id="umaResultMeta"></div>
+          </div>
+          <span id="umaRiskBadge" class="badge badge-LOW">LOW RISK</span>
+        </div>
+        <p id="umaPlainSummary" class="summary-callout"></p>
+        <div id="umaQuotesList" class="quotes-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DISPUTE ARCHIVE -->
+    <section id="tab-disputes" class="tab-panel hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Historical UMA Dispute &amp; Rule-Trap Archive</h2>
+          <select id="disputeCatFilter" class="compact-select">
+            <option value="all">All Categories</option>
+            <option value="crypto">Crypto</option>
+            <option value="geopolitics">Geopolitics</option>
+            <option value="politics">Politics</option>
+            <option value="macro">Macro</option>
+            <option value="elections">Elections</option>
+            <option value="sports">Sports</option>
+            <option value="tech">Tech</option>
+          </select>
+        </div>
+        <div id="disputesList" class="opportunities-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: FILL-SURVIVAL LOGS -->
+    <section id="tab-fills" class="tab-panel hidden">
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Logged Opportunities</div>
+          <div class="kpi-value mono" id="fillTotal">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">15s CLOB Depth Survival</div>
+          <div class="kpi-value accent-green mono" id="fill15s">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">30s CLOB Depth Survival</div>
+          <div class="kpi-value accent-cyan mono" id="fill30s">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg t=0 Fillable Depth</div>
+          <div class="kpi-value mono" id="fillAvgDepth">-</div>
+        </div>
+      </section>
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Timestamped Post-Alert Orderbook Depth Audit</h2>
+          <button id="refreshFillsBtn" class="btn btn-ghost btn-sm">Refresh Logs</button>
+        </div>
+        <div id="fillsTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PRICING & LOCAL EXECUTION SDK -->
+    <section id="tab-pricing" class="tab-panel hidden">
+      <div class="pricing-grid">
+        <div class="panel price-card">
+          <div class="panel-header">
+            <h2>Shield &mdash; UMA Trap API</h2>
+            <span class="badge badge-LOW">Uncapped</span>
+          </div>
+          <div class="price-tag mono">$24<span class="price-unit">/mo Founding</span> <span class="strike">$29</span></div>
+          <p class="hero-sub">Non-crowding resolution trap shield for manual traders &amp; bot developers.</p>
+          <ul class="feat-list">
+            <li>Unlimited UMA Clause-Diff audits &amp; REST API</li>
+            <li>Quoted conflicting settlement sentences side-by-side</li>
+            <li>Instant Slack/Telegram dispute alerts</li>
+            <li>14-day refund guarantee &bull; 1-click Stripe cancel</li>
+          </ul>
+          <div class="checkout-row">
+            <input id="shieldEmailInput" type="email" placeholder="you@domain.com" />
+            <button id="buyShieldBtn" class="btn btn-success">Claim Founding Shield</button>
+          </div>
+        </div>
+
+        <div class="panel price-card featured-card">
+          <div class="panel-header">
+            <h2>Quant &mdash; CLOB Sizing + SDK</h2>
+            <span class="badge badge-MEDIUM" id="quantCapBadge">50-Seat Hard Cap</span>
+          </div>
+          <div class="price-tag mono">$69<span class="price-unit">/mo Founding</span> <span class="strike">$89</span></div>
+          <p class="hero-sub">Everything in Shield + net-of-fee MILP/Bregman webhooks &amp; local SDK.</p>
+          <ul class="feat-list">
+            <li>Sub-minute NegRisk &amp; cross-event CLOB share sizing</li>
+            <li>Automatic HIGH UMA trap blocking</li>
+            <li>MIT Open-Source Self-Hosted Local Execution SDK</li>
+            <li>Strict 50-seat cap to protect book liquidity</li>
+          </ul>
+          <div class="checkout-row">
+            <input id="quantEmailInput" type="email" placeholder="you@domain.com" />
+            <button id="buyQuantBtn" class="btn btn-primary">Claim Founding Quant</button>
+          </div>
+          <div id="billingMsg" class="risk-note" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:18px;">
+        <div class="panel-header">
+          <h2>Open-Source Non-Custodial Local Execution SDK (MIT)</h2>
+          <button id="portalBtn" class="btn btn-ghost btn-sm">Manage / Cancel Subscription</button>
+        </div>
+        <p class="hero-sub">Run locally with your own Polymarket key (`dry_run=True` by default). Keys never touch PolyEdge servers.</p>
+        <pre class="code-block mono">cd polyedge_local_sdk
+pip install -e .
+$env:POLYEDGE_API_KEY="pe_live_your_quant_key"
+polyedge-exec --dry-run --max-usd 250 --min-roi 1.5</pre>
+      </div>
+    </section>
+
+    <!-- TAB 5: EXISTING POLYTOPE LAB -->
+    <section id="tab-lab" class="tab-panel hidden">
+      <section class="controls-card">
+        <div class="control-group">
+          <label for="sourceSelect">Data Source</label>
+          <select id="sourceSelect">
+            <option value="snapshot">Local Demo Snapshot</option>
+            <option value="upload">Upload Polymarket JSON</option>
+            <option value="live">Live Polymarket API (Where Permitted)</option>
+          </select>
+        </div>
+
+        <div class="control-group" id="snapshotGroup">
+          <label for="snapshotSelect">Snapshot File</label>
+          <select id="snapshotSelect">
+            <option value="demo_combinatorial_snapshot.json">demo_combinatorial_snapshot.json</option>
+          </select>
+        </div>
+
+        <div class="control-group hidden" id="uploadGroup">
+          <label for="jsonUpload">JSON File</label>
+          <input type="file" id="jsonUpload" accept=".json,application/json" />
+        </div>
+
+        <div class="control-group">
+          <label for="modeSelect">Execution Mode</label>
+          <select id="modeSelect">
+            <option value="maker">Maker (0% Fee / Passive Limit)</option>
+            <option value="taker">Taker (Dynamic r&middot;C&middot;p(1-p) Fee)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="budgetInput">Cluster Budget (USDC)</label>
+          <input type="number" id="budgetInput" value="250" min="10" max="50000" step="10" />
+        </div>
+
+        <div class="control-group checkbox-group">
+          <label for="llmToggle">Gemini LLM Auditor</label>
+          <label class="toggle">
+            <input type="checkbox" id="llmToggle" />
+            <span>Enable LLM Extraction</span>
+          </label>
+        </div>
+
+        <div class="control-actions">
+          <button id="scanBtn" class="btn btn-primary">Run Polytope Scan</button>
+        </div>
+      </section>
+
+      <div id="alertBanner" class="alert hidden"></div>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Markets / Clusters</div>
+          <div class="kpi-value" id="kpiMarkets">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Constraints Extracted</div>
+          <div class="kpi-value" id="kpiConstraints">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Executable Arbs</div>
+          <div class="kpi-value accent-green" id="kpiArbs">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Locked Profit Potential</div>
+          <div class="kpi-value accent-green" id="kpiProfit">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">High-Risk Traps Blocked</div>
+          <div class="kpi-value accent-red" id="kpiBlocked">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Paper Portfolio Equity</div>
+          <div class="kpi-value accent-cyan" id="kpiEquity">$10,000.00</div>
+        </div>
+      </section>
+
+      <main class="main-grid">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Detected Clusters &amp; Polytope Opportunities</h2>
+            <span class="meta-tag" id="llmStatusTag">LLM: disabled</span>
+          </div>
+          <div id="opportunitiesList" class="opportunities-list">
+            <div class="empty-state">Click <strong>Run Polytope Scan</strong> to analyze combinatorial constraints and order books.</div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <div class="panel-header">
+            <h2>Paper-Trading Ledger</h2>
+            <button id="resetPaperBtn" class="btn btn-ghost btn-sm">Reset $10k</button>
+          </div>
+          <div class="portfolio-stats" id="portfolioStats"></div>
+          <div id="positionsList" class="positions-list"></div>
+
+          <div class="panel-header mt-lg">
+            <h2>Extracted Logical Constraints</h2>
+          </div>
+          <div id="constraintsList" class="constraints-list"></div>
+        </aside>
+      </main>
+    </section>
+
+    <footer class="footer-disclaimer">
+      PolyEdge Terminal provides informational analytics and software tooling only. Non-custodial &mdash; your private keys never leave your machine. Not financial, investment, or legal advice.
+    </footer>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>

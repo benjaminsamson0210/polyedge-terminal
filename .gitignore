@@ -1,0 +1,8 @@
+v/
+.env
+*.db
+data/paper_portfolio.json
+__pycache__/
+.pytest_cache/
+.vercel/
+*.pyc

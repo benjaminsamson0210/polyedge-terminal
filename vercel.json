@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{tests/**,v/**,.pytest_cache/**,polyedge_local_sdk/**,scripts/**,data/daily_teardowns/**}"
+    }
+  }
+}

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "uma-case-01",
+    "title": "Crypto Threshold: Coinbase Intraday Touch vs Binance Daily Close",
+    "category": "crypto",
+    "resolution_risk": "HIGH",
+    "rule_category": "ORACLE_MISMATCH",
+    "market_a_quote": "Resolves Yes if Coinbase BTC-USD 1-minute candle touches $150,000 at any point prior to expiry.",
+    "market_b_quote": "Resolves Yes if Binance BTC/USDT 00:00 UTC daily close exceeds $150,000.",
+    "plain_english_summary": "Paired threshold markets appear logically linked, but differing exchanges and intraday vs daily close clocks allow both legs to lose simultaneously.",
+    "lesson": "Always verify exchange feed and timestamp cadence before pairing cross-market threshold legs."
+  },
+  {
+    "id": "uma-case-02",
+    "title": "Geopolitical Ceasefire / Peace Deal Definition Drift",
+    "category": "geopolitics",
+    "resolution_risk": "HIGH",
+    "rule_category": "DEFINITION_DRIFT",
+    "market_a_quote": "Resolves Yes if an official peace deal or formal ceasefire agreement is announced and upheld for 72 hours, as judged by consensus of credible reporting.",
+    "market_b_quote": "",
+    "plain_english_summary": "Vague phrases like 'peace deal' and 'consensus of credible reporting' routinely trigger multi-day UMA DVM disputes when temporary truces occur.",
+    "lesson": "Require named treaty documents or specific UN/government press releases; treat 'credible reporting' as elevated dispute risk."
+  },
+  {
+    "id": "uma-case-03",
+    "title": "Cancelled Event 50/50 Split Trap in Cross-Market Hedges",
+    "category": "politics",
+    "resolution_risk": "HIGH",
+    "rule_category": "VOID_AMBIGUITY",
+    "market_a_quote": "If the scheduled debate or summit is cancelled or postponed past Dec 31, this market resolves 50/50 (50 cents per share).",
+    "market_b_quote": "If the summit does not occur by Dec 31, this market resolves No ($0 Yes / $1 No).",
+    "plain_english_summary": "A postponement settles Market A at $0.50 and Market B at $1.00 No, breaking supposed 100% Yes+No arbitrage hedges.",
+    "lesson": "Check postponement and cancellation clauses across every market in a synthetic hedge."
+  },
+  {
+    "id": "uma-case-04",
+    "title": "NegRisk 'Other / Field' Bucket Exclusion Ambiguity",
+    "category": "elections",
+    "resolution_risk": "MEDIUM",
+    "rule_category": "DEFINITION_DRIFT",
+    "market_a_quote": "Resolves Yes if Candidate A wins; if an unlisted candidate wins or nomination is contested without formal certification, resolves to Other.",
+    "market_b_quote": "",
+    "plain_english_summary": "NegRisk partition traders buying all named No legs or shorting Yes overlook when withdrawal/replacement triggers 'Other' payout.",
+    "lesson": "Inspect how the 'Other' bucket handles candidate withdrawals and party convention rules."
+  },
+  {
+    "id": "uma-case-05",
+    "title": "Executive Order / Policy Signed vs Effective Date Cutoff",
+    "category": "macro",
+    "resolution_risk": "HIGH",
+    "rule_category": "TIMESTAMP_CUTOFF",
+    "market_a_quote": "Resolves Yes if tariff legislation is signed into law by Jan 31.",
+    "market_b_quote": "Resolves Yes if new tariffs take legal effect on or before Jan 31.",
+    "plain_english_summary": "Signing a bill in January that takes effect in March makes Market A resolve Yes while Market B resolves No.",
+    "lesson": "Separate 'announced/signed' predicates from 'enacted/effective' predicates."
+  },
+  {
+    "id": "uma-case-06",
+    "title": "ETF Approval vs ETF Trading Launch Confusion",
+    "category": "crypto",
+    "resolution_risk": "MEDIUM",
+    "rule_category": "DEFINITION_DRIFT",
+    "market_a_quote": "Resolves Yes upon SEC 19b-4 order approval before deadline.",
+    "market_b_quote": "Resolves Yes once shares begin trading on a US national securities exchange.",
+    "plain_english_summary": "19b-4 approval can occur weeks before S-1 effectiveness and first trading day, breaking naive equivalence assumptions.",
+    "lesson": "Compare exact regulatory filing stage names (19b-4 vs S-1 vs exchange listing)."
+  },
+  {
+    "id": "uma-case-07",
+    "title": "Sports Injury / Disqualification Void vs Loss Settlement",
+    "category": "sports",
+    "resolution_risk": "MEDIUM",
+    "rule_category": "VOID_AMBIGUITY",
+    "market_a_quote": "If match is not completed within 48 hours of scheduled start, market resolves void at 50 cents.",
+    "market_b_quote": "Official tournament advancement rules govern winner regardless of walkover.",
+    "plain_english_summary": "Walkovers or rain delays void one market at 50c while settling the tournament advancement market decisively.",
+    "lesson": "Never hedge match-winner markets against tournament-advancement markets without matching walkover rules."
+  },
+  {
+    "id": "uma-case-08",
+    "title": "AI Benchmark Leaderboard Snapshot vs Official Announcement",
+    "category": "tech",
+    "resolution_risk": "MEDIUM",
+    "rule_category": "ORACLE_MISMATCH",
+    "market_a_quote": "Resolves based on LMSYS Chatbot Arena leaderboard snapshot at 17:00 UTC.",
+    "market_b_quote": "Resolves based on official provider blog post claiming SOTA benchmark score.",
+    "plain_english_summary": "Self-reported provider blogs and third-party arena leaderboards diverge frequently around model release dates.",
+    "lesson": "Anchor tech markets to a single canonical URL and exact UTC timestamp."
+  },
+  {
+    "id": "uma-case-09",
+    "title": "FOMC Rate Cut Definition: Target Range Upper vs Effective Rate",
+    "category": "macro",
+    "resolution_risk": "LOW",
+    "rule_category": "DEFINITION_DRIFT",
+    "market_a_quote": "Resolves according to the Federal Reserve FOMC statement upper-bound federal funds target rate.",
+    "market_b_quote": "Resolves according to the FOMC statement lower-bound target rate.",
+    "plain_english_summary": "Aligned FOMC statement source keeps risk low, though edge cases around emergency inter-meeting cuts require checking end_date.",
+    "lesson": "Confirm whether inter-meeting emergency cuts count under the market's specific FOMC meeting date wording."
+  },
+  {
+    "id": "uma-case-10",
+    "title": "Military 'Invasion' / Border Crossing Semantic Dispute",
+    "category": "geopolitics",
+    "resolution_risk": "HIGH",
+    "rule_category": "DEFINITION_DRIFT",
+    "market_a_quote": "Resolves Yes if country X conducts a military invasion or sustained ground incursion, per consensus of credible reporting and UMA sole discretion.",
+    "market_b_quote": "",
+    "plain_english_summary": "Historically one of the highest-dispute Polymarket categories: skirmishes vs formal 'invasion' create multi-round UMA token governance battles.",
+    "lesson": "Avoid sizing relative-value trades around undefined military or diplomatic terms."
+  }
+]

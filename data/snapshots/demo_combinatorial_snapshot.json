@@ -1,0 +1,278 @@
+{
+  "snapshot_name": "demo_combinatorial_snapshot",
+  "description": "Realistic Polymarket Gamma/CLOB multi-cluster snapshot demonstrating NegRisk partition arb, threshold monotonicity arb, 0%-fee geopolitics implication arb, a HIGH resolution-risk trap, and an efficient arbitrage-free negative control.",
+  "generated_at": "2026-12-06T21:00:00Z",
+  "markets": [
+    {
+      "id": "nr-party-a",
+      "event_id": "evt-euro-election-2027",
+      "neg_risk": true,
+      "neg_risk_market_id": "nr-euro-pm-2027",
+      "question": "Will Party A win the 2027 Parliamentary Election?",
+      "category": "elections",
+      "end_date": "2027-05-15T23:59:00Z",
+      "resolution_source": "Official National Electoral Commission certified seat count",
+      "description": "Resolves YES if Party A wins the largest parliamentary seat plurality per Official National Electoral Commission certified results.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.34, 0.66],
+      "yes_book": {
+        "bids": [{"price": 0.32, "size": 400}, {"price": 0.30, "size": 600}],
+        "asks": [{"price": 0.33, "size": 300}, {"price": 0.35, "size": 500}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.65, "size": 300}, {"price": 0.63, "size": 500}],
+        "asks": [{"price": 0.68, "size": 400}, {"price": 0.70, "size": 600}]
+      }
+    },
+    {
+      "id": "nr-party-b",
+      "event_id": "evt-euro-election-2027",
+      "neg_risk": true,
+      "neg_risk_market_id": "nr-euro-pm-2027",
+      "question": "Will Party B win the 2027 Parliamentary Election?",
+      "category": "elections",
+      "end_date": "2027-05-15T23:59:00Z",
+      "resolution_source": "Official National Electoral Commission certified seat count",
+      "description": "Resolves YES if Party B wins the largest parliamentary seat plurality per Official National Electoral Commission certified results.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.29, 0.71],
+      "yes_book": {
+        "bids": [{"price": 0.27, "size": 450}, {"price": 0.25, "size": 600}],
+        "asks": [{"price": 0.28, "size": 350}, {"price": 0.30, "size": 500}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.70, "size": 350}, {"price": 0.68, "size": 500}],
+        "asks": [{"price": 0.73, "size": 450}, {"price": 0.75, "size": 600}]
+      }
+    },
+    {
+      "id": "nr-party-c",
+      "event_id": "evt-euro-election-2027",
+      "neg_risk": true,
+      "neg_risk_market_id": "nr-euro-pm-2027",
+      "question": "Will Party C win the 2027 Parliamentary Election?",
+      "category": "elections",
+      "end_date": "2027-05-15T23:59:00Z",
+      "resolution_source": "Official National Electoral Commission certified seat count",
+      "description": "Resolves YES if Party C wins the largest parliamentary seat plurality per Official National Electoral Commission certified results.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.21, 0.79],
+      "yes_book": {
+        "bids": [{"price": 0.19, "size": 400}, {"price": 0.17, "size": 500}],
+        "asks": [{"price": 0.20, "size": 320}, {"price": 0.22, "size": 450}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.78, "size": 320}, {"price": 0.76, "size": 450}],
+        "asks": [{"price": 0.81, "size": 400}, {"price": 0.83, "size": 500}]
+      }
+    },
+    {
+      "id": "nr-party-other",
+      "event_id": "evt-euro-election-2027",
+      "neg_risk": true,
+      "neg_risk_market_id": "nr-euro-pm-2027",
+      "question": "Will any Other party win the 2027 Parliamentary Election?",
+      "category": "elections",
+      "end_date": "2027-05-15T23:59:00Z",
+      "resolution_source": "Official National Electoral Commission certified seat count",
+      "description": "Resolves YES if any party other than Party A, Party B, or Party C wins the largest parliamentary seat plurality per Official National Electoral Commission certified results.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.12, 0.88],
+      "yes_book": {
+        "bids": [{"price": 0.10, "size": 350}, {"price": 0.08, "size": 500}],
+        "asks": [{"price": 0.115, "size": 280}, {"price": 0.13, "size": 500}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.87, "size": 280}, {"price": 0.85, "size": 500}],
+        "asks": [{"price": 0.90, "size": 350}, {"price": 0.92, "size": 500}]
+      }
+    },
+
+    {
+      "id": "btc-120k-2026",
+      "event_id": "evt-btc-2026-milestones",
+      "neg_risk": false,
+      "question": "Will Bitcoin reach $120,000 in 2026?",
+      "category": "crypto",
+      "end_date": "2026-12-31T23:59:59Z",
+      "resolution_source": "Coinbase BTC-USD 1-minute candle high",
+      "description": "Resolves YES if Coinbase BTC-USD 1-minute candle high trades at or above $120,000.00 at any point in 2026 UTC.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.58, 0.42],
+      "yes_book": {
+        "bids": [{"price": 0.56, "size": 400}, {"price": 0.54, "size": 600}],
+        "asks": [{"price": 0.57, "size": 350}, {"price": 0.59, "size": 600}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.41, "size": 350}, {"price": 0.39, "size": 600}],
+        "asks": [{"price": 0.44, "size": 400}, {"price": 0.46, "size": 600}]
+      }
+    },
+    {
+      "id": "btc-150k-2026",
+      "event_id": "evt-btc-2026-milestones",
+      "neg_risk": false,
+      "question": "Will Bitcoin reach $150,000 in 2026?",
+      "category": "crypto",
+      "end_date": "2026-12-31T23:59:59Z",
+      "resolution_source": "Coinbase BTC-USD 1-minute candle high",
+      "description": "Resolves YES if Coinbase BTC-USD 1-minute candle high trades at or above $150,000.00 at any point in 2026 UTC.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.64, 0.36],
+      "yes_book": {
+        "bids": [{"price": 0.62, "size": 400}, {"price": 0.60, "size": 600}],
+        "asks": [{"price": 0.65, "size": 400}, {"price": 0.67, "size": 600}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.33, "size": 400}, {"price": 0.31, "size": 600}],
+        "asks": [{"price": 0.36, "size": 320}, {"price": 0.38, "size": 500}]
+      }
+    },
+
+    {
+      "id": "geo-treaty-q2",
+      "event_id": "evt-eastern-peace-2027",
+      "neg_risk": false,
+      "question": "Will a formal peace treaty be signed in Eastern Europe by June 30, 2027?",
+      "category": "geopolitics",
+      "end_date": "2027-06-30T23:59:59Z",
+      "resolution_source": "Official UN and Reuters diplomatic confirmation",
+      "description": "Resolves YES if a binding formal peace treaty is signed by both parties before June 30, 2027 23:59 UTC per UN and Reuters confirmation.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.46, 0.54],
+      "yes_book": {
+        "bids": [{"price": 0.44, "size": 300}, {"price": 0.42, "size": 500}],
+        "asks": [{"price": 0.47, "size": 300}, {"price": 0.49, "size": 500}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.51, "size": 300}, {"price": 0.49, "size": 500}],
+        "asks": [{"price": 0.54, "size": 300}, {"price": 0.56, "size": 500}]
+      }
+    },
+    {
+      "id": "geo-ceasefire-q2",
+      "event_id": "evt-eastern-peace-2027",
+      "neg_risk": false,
+      "question": "Will a formal peace treaty be signed in Eastern Europe by December 31, 2027?",
+      "category": "geopolitics",
+      "end_date": "2027-12-31T23:59:59Z",
+      "resolution_source": "Official UN and Reuters diplomatic confirmation",
+      "description": "Resolves YES if a binding formal peace treaty is signed by both parties before December 31, 2027 23:59 UTC per UN and Reuters confirmation.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.39, 0.61],
+      "yes_book": {
+        "bids": [{"price": 0.37, "size": 300}, {"price": 0.35, "size": 500}],
+        "asks": [{"price": 0.39, "size": 300}, {"price": 0.41, "size": 500}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.59, "size": 300}, {"price": 0.57, "size": 500}],
+        "asks": [{"price": 0.63, "size": 300}, {"price": 0.65, "size": 500}]
+      }
+    },
+
+    {
+      "id": "eth-4k-coinbase-trap",
+      "event_id": "evt-eth-oracle-trap",
+      "neg_risk": false,
+      "question": "Will Ethereum reach $4,000 in 2026?",
+      "category": "crypto",
+      "end_date": "2026-12-31T23:59:59Z",
+      "resolution_source": "Coinbase ETH-USD intraday 1-minute candle high",
+      "description": "Resolves YES if Coinbase ETH-USD intraday 1-minute candle high touches $4,000.00 or higher at any moment in 2026.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.42, 0.58],
+      "yes_book": {
+        "bids": [{"price": 0.40, "size": 300}],
+        "asks": [{"price": 0.42, "size": 300}, {"price": 0.44, "size": 400}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.56, "size": 300}],
+        "asks": [{"price": 0.59, "size": 300}]
+      }
+    },
+    {
+      "id": "eth-5k-binance-trap",
+      "event_id": "evt-eth-oracle-trap",
+      "neg_risk": false,
+      "question": "Will Ethereum reach $5,000 in 2026?",
+      "category": "crypto",
+      "end_date": "2026-12-31T23:59:59Z",
+      "resolution_source": "Binance ETH/USDT daily UTC close price",
+      "description": "Resolves YES if Binance ETH/USDT daily close (00:00 UTC) settles at or above $5,000.00 in 2026. Note: oracle source and settlement rule differ from intraday Coinbase markets.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.50, 0.50],
+      "yes_book": {
+        "bids": [{"price": 0.48, "size": 300}],
+        "asks": [{"price": 0.51, "size": 300}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.48, "size": 300}],
+        "asks": [{"price": 0.50, "size": 300}, {"price": 0.52, "size": 400}]
+      }
+    },
+
+    {
+      "id": "fed-hold-jan",
+      "event_id": "evt-fed-efficient-control",
+      "neg_risk": true,
+      "neg_risk_market_id": "nr-fed-jan-2027",
+      "question": "Will the Fed hold rates unchanged in January 2027?",
+      "category": "economics",
+      "end_date": "2027-01-29T19:00:00Z",
+      "resolution_source": "Federal Reserve FOMC official statement",
+      "description": "Resolves YES if the FOMC leaves the federal funds target range unchanged at the January 2027 meeting.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.60, 0.40],
+      "yes_book": {
+        "bids": [{"price": 0.60, "size": 500}],
+        "asks": [{"price": 0.61, "size": 500}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.40, "size": 500}],
+        "asks": [{"price": 0.41, "size": 500}]
+      }
+    },
+    {
+      "id": "fed-cut25-jan",
+      "event_id": "evt-fed-efficient-control",
+      "neg_risk": true,
+      "neg_risk_market_id": "nr-fed-jan-2027",
+      "question": "Will the Fed cut rates by 25 bps in January 2027?",
+      "category": "economics",
+      "end_date": "2027-01-29T19:00:00Z",
+      "resolution_source": "Federal Reserve FOMC official statement",
+      "description": "Resolves YES if the FOMC cuts the federal funds target range by 25 bps at the January 2027 meeting.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.30, 0.70],
+      "yes_book": {
+        "bids": [{"price": 0.30, "size": 500}],
+        "asks": [{"price": 0.31, "size": 500}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.70, "size": 500}],
+        "asks": [{"price": 0.71, "size": 500}]
+      }
+    },
+    {
+      "id": "fed-other-jan",
+      "event_id": "evt-fed-efficient-control",
+      "neg_risk": true,
+      "neg_risk_market_id": "nr-fed-jan-2027",
+      "question": "Will the Fed make any other rate move in January 2027?",
+      "category": "economics",
+      "end_date": "2027-01-29T19:00:00Z",
+      "resolution_source": "Federal Reserve FOMC official statement",
+      "description": "Resolves YES if the FOMC cuts by 50+ bps or hikes rates at the January 2027 meeting.",
+      "outcomes": ["Yes", "No"],
+      "outcome_prices": [0.10, 0.90],
+      "yes_book": {
+        "bids": [{"price": 0.10, "size": 500}],
+        "asks": [{"price": 0.11, "size": 500}]
+      },
+      "no_book": {
+        "bids": [{"price": 0.90, "size": 500}],
+        "asks": [{"price": 0.91, "size": 500}]
+      }
+    }
+  ]
+}

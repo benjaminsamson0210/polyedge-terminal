@@ -1,0 +1,8 @@
+v/
+.pytest_cache/
+__pycache__/
+tests/
+data/polyedge.db
+data/paper_portfolio.json
+*.pyc
+.env
