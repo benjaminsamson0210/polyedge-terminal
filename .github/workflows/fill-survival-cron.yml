@@ -9,16 +9,45 @@ jobs:
   log-fill-survival:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger PolyEdge Live CLOB Fill-Survival Logger
+      - name: Trigger Two-Phase PolyEdge Live CLOB Fill-Survival Logger
         env:
           POLYEDGE_CRON_SECRET: ${{ secrets.POLYEDGE_CRON_SECRET }}
         run: |
-          if [ -z "$POLYEDGE_CRON_SECRET" ]; then
-            echo "POLYEDGE_CRON_SECRET secret is missing"
-            exit 1
-          fi
-          curl --fail-with-body -sS -m 75 -X POST \
-            "https://polyedge-terminal-three.vercel.app/api/internal/cron/fill-survival" \
-            -H "Authorization: Bearer $POLYEDGE_CRON_SECRET" \
-            -H "Content-Type: application/json" \
-            -d '{"limit": 8, "wait_15s": true, "wait_30s": true}'
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+
+          secret = (os.environ.get("POLYEDGE_CRON_SECRET") or "").strip()
+          if not secret:
+              raise SystemExit("POLYEDGE_CRON_SECRET secret is missing")
+
+          url = "https://polyedge-terminal-three.vercel.app/api/internal/cron/fill-survival"
+          headers = {
+              "Authorization": f"Bearer {secret}",
+              "Content-Type": "application/json",
+              "User-Agent": "PolyEdgeCronRunner/1.0",
+          }
+
+          def call_cron(payload: dict) -> dict:
+              req = urllib.request.Request(
+                  url,
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers=headers,
+                  method="POST",
+              )
+              with urllib.request.urlopen(req, timeout=45) as resp:
+                  return json.loads(resp.read().decode("utf-8"))
+
+          t0 = call_cron({"phase": "t0", "limit": 5})
+          targets = t0.get("targets") or []
+          print(f"T0 logged={t0.get('logged')} targets={len(targets)}")
+          if not targets:
+              raise SystemExit("No live targets returned at t0")
+
+          time.sleep(15)
+          r15 = call_cron({"phase": "recheck", "elapsed_seconds": 15, "targets": targets})
+          print("T+15s statuses:", [s.get("status") for s in (r15.get("snapshots") or []) if s])
+
+          time.sleep(15)
+          r30 = call_cron({"phase": "recheck", "elapsed_seconds": 30, "targets": targets})
+          print("T+30s statuses:", [s.get("status") for s in (r30.get("snapshots") or []) if s])
+          PY

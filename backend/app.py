@@ -205,6 +205,9 @@ class ClaimKeyRequest(BaseModel):
 
 class CronFillSurvivalRequest(BaseModel):
     limit: int = Field(default=8, ge=1, le=25)
+    phase: Literal["full", "t0", "recheck"] = "full"
+    elapsed_seconds: int = Field(default=15, ge=1, le=300)
+    targets: list[dict[str, Any]] = Field(default_factory=list)
     wait_15s: bool = True
     wait_30s: bool = True
     budget_usdc: float = Field(default=250.0, gt=0.0, le=10000.0)
@@ -383,8 +386,26 @@ def run_fill_survival_cron(
     if not token or not hmac.compare_digest(token, expected):
         raise HTTPException(status_code=401, detail="Unauthorized cron request.")
 
+    if req.phase == "recheck":
+        rechecked: list[dict[str, Any] | None] = []
+        for item in req.targets:
+            sid = str(item.get("snapshot_id") or "").strip()
+            toks = [str(t).strip() for t in (item.get("tokens") or []) if str(t).strip()]
+            if not sid or not toks:
+                continue
+            depth = fetch_token_ask_depth_usdc(toks)
+            try:
+                updated = fill_logger.record_recheck(sid, req.elapsed_seconds, depth)
+                rechecked.append(updated)
+            except KeyError:
+                continue
+        return {"logged": len(rechecked), "snapshots": rechecked}
+
     try:
-        live_markets = fetch_live_markets(limit=req.limit)
+        try:
+            live_markets = fetch_live_markets(limit=req.limit, max_books=12)
+        except TypeError:
+            live_markets = fetch_live_markets(limit=req.limit)
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
@@ -461,6 +482,14 @@ def run_fill_survival_cron(
     for opp, cat, tokens in targets:
         sid = fill_logger.log_t0(opp, category=cat)
         recorded.append((sid, tokens))
+
+    if req.phase == "t0":
+        snapshots = [store.get_fill_snapshot(sid) for sid, _ in recorded]
+        return {
+            "logged": len(snapshots),
+            "targets": [{"snapshot_id": sid, "tokens": tokens} for sid, tokens in recorded],
+            "snapshots": snapshots,
+        }
 
     if recorded and req.wait_15s:
         time.sleep(15)

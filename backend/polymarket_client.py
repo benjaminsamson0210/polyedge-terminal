@@ -117,10 +117,10 @@ def parse_polymarket_payload(data: dict[str, Any] | list[Any]) -> list[Market]:
     return markets
 
 
-def fetch_live_markets(limit: int = 20) -> list[Market]:
+def fetch_live_markets(limit: int = 20, max_books: int = 16) -> list[Market]:
     """Fetch active Polymarket events and CLOB books using strict TLS verification."""
     try:
-        with httpx.Client(verify=True, timeout=12.0, headers={"User-Agent": "PolymarketArbScanner/1.0"}) as client:
+        with httpx.Client(verify=True, timeout=6.0, headers={"User-Agent": "PolymarketArbScanner/1.0"}) as client:
             resp = client.get(
                 GAMMA_EVENTS_URL,
                 params={"active": "true", "closed": "false", "limit": limit, "order": "volume24hr", "ascending": "false"},
@@ -128,9 +128,12 @@ def fetch_live_markets(limit: int = 20) -> list[Market]:
             resp.raise_for_status()
             events = resp.json()
 
-            # Attach live CLOB order books for markets with token IDs
+            # Attach live CLOB order books for up to max_books markets to stay well within serverless timeouts
+            books_fetched = 0
             for evt in events:
                 for m in evt.get("markets", []):
+                    if books_fetched >= max_books:
+                        break
                     tids = _parse_json_or_list(m.get("clobTokenIds"))
                     if len(tids) >= 2:
                         try:
@@ -140,8 +143,11 @@ def fetch_live_markets(limit: int = 20) -> list[Market]:
                                 m["yes_book"] = yb.json()
                             if nb.status_code == 200:
                                 m["no_book"] = nb.json()
+                            books_fetched += 1
                         except httpx.HTTPError:
                             pass
+                if books_fetched >= max_books:
+                    break
             return parse_polymarket_payload(events)
     except httpx.ConnectError as exc:
         raise RuntimeError(

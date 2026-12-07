@@ -128,3 +128,30 @@ def test_cron_fill_survival_auth_and_persistence(tmp_path: Path, monkeypatch):
     assert data["logged"] >= 1
     assert data["snapshots"][0]["status"] == "SURVIVED_30S"
     assert store.list_fill_snapshots()[0]["t30_fillable_usdc"] == 175.5
+
+    # Two-phase serverless-safe flow (t0 -> 15s recheck -> 30s recheck)
+    t0 = client.post(
+        "/api/internal/cron/fill-survival",
+        headers={"Authorization": "Bearer super-secret-cron-token"},
+        json={"phase": "t0", "limit": 4},
+    )
+    assert t0.status_code == 200
+    t0_data = t0.json()
+    assert len(t0_data["targets"]) >= 1
+    assert t0_data["snapshots"][0]["status"] == "PENDING"
+
+    r15 = client.post(
+        "/api/internal/cron/fill-survival",
+        headers={"Authorization": "Bearer super-secret-cron-token"},
+        json={"phase": "recheck", "elapsed_seconds": 15, "targets": t0_data["targets"]},
+    )
+    assert r15.status_code == 200
+    assert r15.json()["snapshots"][0]["status"] == "SURVIVED_15S"
+
+    r30 = client.post(
+        "/api/internal/cron/fill-survival",
+        headers={"Authorization": "Bearer super-secret-cron-token"},
+        json={"phase": "recheck", "elapsed_seconds": 30, "targets": t0_data["targets"]},
+    )
+    assert r30.status_code == 200
+    assert r30.json()["snapshots"][0]["status"] == "SURVIVED_30S"
