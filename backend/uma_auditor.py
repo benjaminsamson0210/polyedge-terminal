@@ -266,9 +266,25 @@ def audit_market_resolution(
                     risk_score = max(risk_score, 85 if risk == "HIGH" else 55)
                 if llm_out.get("plain_english_summary"):
                     summary_text = str(llm_out["plain_english_summary"])
+                valid_cats = {"ORACLE_MISMATCH", "TIMESTAMP_CUTOFF", "VOID_AMBIGUITY", "DEFINITION_DRIFT"}
                 for item in llm_out.get("quoted_evidence") or []:
                     if isinstance(item, dict) and item.get("plain_english_summary"):
-                        q_obj = QuotedEvidence.model_validate(item)
+                        raw_cat = str(item.get("rule_category") or "").upper()
+                        if raw_cat not in valid_cats:
+                            if any(k in raw_cat for k in ("TIME", "CUTOFF", "ZONE")):
+                                raw_cat = "TIMESTAMP_CUTOFF"
+                            elif any(k in raw_cat for k in ("VOID", "DISCRETION", "SPLIT")):
+                                raw_cat = "VOID_AMBIGUITY"
+                            elif any(k in raw_cat for k in ("ORACLE", "EXCHANGE", "PRICE", "SOURCE", "CURRENCY")):
+                                raw_cat = "ORACLE_MISMATCH"
+                            else:
+                                raw_cat = "DEFINITION_DRIFT"
+                        q_obj = QuotedEvidence(
+                            rule_category=raw_cat,  # type: ignore[arg-type]
+                            market_a_quote=str(item.get("market_a_quote") or ""),
+                            market_b_quote=str(item.get("market_b_quote") or ""),
+                            plain_english_summary=str(item.get("plain_english_summary")),
+                        )
                         if not any(
                             existing.rule_category == q_obj.rule_category
                             and existing.market_a_quote == q_obj.market_a_quote
