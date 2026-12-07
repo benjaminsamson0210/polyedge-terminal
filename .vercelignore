@@ -6,3 +6,4 @@ data/polyedge.db
 data/paper_portfolio.json
 *.pyc
 .env
+.env.local
