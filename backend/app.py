@@ -58,7 +58,7 @@ fill_logger = FillSurvivalLogger(store)
 
 @app.get("/api/health")
 def health_check() -> dict[str, str]:
-    return {"status": "ok", "engine": "highs-milp-bregman-v1"}
+    return {"status": "ok", "engine": "highs-milp-bregman-v1", "storage": store.backend}
 
 
 @app.get("/api/snapshots")
