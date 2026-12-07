@@ -177,3 +177,30 @@ def fetch_event_by_slug(slug: str) -> list[Market]:
         ) from exc
     except httpx.HTTPError as exc:
         raise RuntimeError(f"Polymarket API lookup failed: {exc}") from exc
+
+
+def fetch_token_ask_depth_usdc(token_ids: list[str], timeout: float = 8.0) -> float:
+    """Measure live bottleneck CLOB ask liquidity (USDC) across all leg token IDs."""
+    clean_ids = [str(tid).strip() for tid in token_ids if str(tid).strip()]
+    if not clean_ids:
+        return 0.0
+    leg_depths: list[float] = []
+    try:
+        with httpx.Client(verify=True, timeout=timeout, headers={"User-Agent": "PolyEdgeTerminal/1.0"}) as client:
+            for tid in clean_ids:
+                resp = client.get(CLOB_BOOK_URL, params={"token_id": tid})
+                if resp.status_code != 200:
+                    return 0.0
+                book = resp.json() or {}
+                depth = 0.0
+                for lvl in book.get("asks") or []:
+                    p = float(lvl.get("price", 0.0))
+                    s = float(lvl.get("size", 0.0))
+                    if 0.0 < p < 1.0 and s > 0.0:
+                        depth += p * s
+                if depth <= 0.0:
+                    return 0.0
+                leg_depths.append(depth)
+    except (httpx.HTTPError, ValueError):
+        return 0.0
+    return round(min(leg_depths), 2) if leg_depths else 0.0

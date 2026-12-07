@@ -85,6 +85,15 @@ _SCHEMA_STATEMENTS = [
         created_at TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS checkout_claims (
+        session_id TEXT PRIMARY KEY,
+        subscriber_id TEXT NOT NULL,
+        email TEXT NOT NULL,
+        tier TEXT NOT NULL,
+        claimed_at TEXT NOT NULL
+    )
+    """,
 ]
 
 
@@ -439,3 +448,33 @@ class PolyEdgeStore:
             "SELECT * FROM fill_survival_snapshots ORDER BY detected_at DESC LIMIT ?",
             (limit,),
         )
+
+    # ── Checkout Claims (One-Time Key Reveal) ────────────────────────────────
+    def get_checkout_claim(self, session_id: str) -> dict[str, Any] | None:
+        return self._fetchone(
+            "SELECT * FROM checkout_claims WHERE session_id = ?",
+            (session_id.strip(),),
+        )
+
+    def record_checkout_claim(
+        self,
+        *,
+        session_id: str,
+        subscriber_id: str,
+        email: str,
+        tier: str,
+    ) -> dict[str, Any]:
+        now = _utc_now_iso()
+        clean_sid = session_id.strip()
+        clean_email = email.strip().lower()
+        self._exec(
+            """
+            INSERT INTO checkout_claims (session_id, subscriber_id, email, tier, claimed_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(session_id) DO NOTHING
+            """,
+            (clean_sid, subscriber_id, clean_email, tier, now),
+        )
+        row = self.get_checkout_claim(clean_sid)
+        assert row is not None
+        return row

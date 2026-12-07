@@ -5,7 +5,7 @@ import hmac
 import os
 import secrets
 import time
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 import httpx
 
 from backend.storage import PolyEdgeStore, hash_value
@@ -17,6 +17,14 @@ FOUNDING_COHORT_CAP = 25
 
 class QuantCohortFullError(Exception):
     """Raised when the 50-seat Quant cap is reached."""
+
+
+class CheckoutAlreadyClaimedError(Exception):
+    """Raised when a Stripe Checkout session's one-time API key has already been revealed."""
+
+
+class CheckoutNotPaidError(Exception):
+    """Raised when a Stripe Checkout session has not yet completed payment."""
 
 
 def compute_stripe_signature(payload: bytes, secret: str, timestamp: int | None = None) -> str:
@@ -80,7 +88,7 @@ class BillingService:
         email: str,
         tier: Literal["shield", "quant"],
         founding: bool = True,
-        success_url: str = "http://127.0.0.1:8010/?checkout=success",
+        success_url: str = "http://127.0.0.1:8010/?checkout=success&session_id={CHECKOUT_SESSION_ID}",
         cancel_url: str = "http://127.0.0.1:8010/?checkout=canceled",
     ) -> dict[str, Any]:
         if tier == "quant" and self.store.count_active_tier("quant") >= QUANT_SEAT_CAP:
@@ -154,6 +162,79 @@ class BillingService:
             data = resp.json()
             return {"portal_mode": "live", "portal_url": data.get("url")}
 
+    def claim_checkout_key(
+        self,
+        session_id: str,
+        session_fetcher: Callable[[str], dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        clean_sid = (session_id or "").strip()
+        if not clean_sid.startswith("cs_"):
+            raise ValueError("Invalid Stripe checkout session ID.")
+
+        if self.store.get_checkout_claim(clean_sid) is not None:
+            raise CheckoutAlreadyClaimedError(
+                "This checkout API key has already been claimed. Use your saved key or contact support."
+            )
+
+        if session_fetcher is not None:
+            session = session_fetcher(clean_sid)
+        else:
+            stripe_key = os.environ.get("STRIPE_SECRET_KEY", "").strip()
+            if not stripe_key:
+                raise RuntimeError("STRIPE_SECRET_KEY not configured.")
+            with httpx.Client(timeout=15.0) as client:
+                resp = client.get(
+                    f"https://api.stripe.com/v1/checkout/sessions/{clean_sid}",
+                    auth=(stripe_key, ""),
+                )
+                if resp.status_code == 404:
+                    raise ValueError("Checkout session not found in Stripe.")
+                resp.raise_for_status()
+                session = resp.json()
+
+        payment_status = str(session.get("payment_status") or "").lower()
+        status = str(session.get("status") or "").lower()
+        if payment_status not in ("paid", "no_payment_required") and status != "complete":
+            raise CheckoutNotPaidError("Checkout payment has not completed yet.")
+
+        email = (
+            (session.get("customer_details") or {}).get("email")
+            or session.get("customer_email")
+            or ""
+        ).strip().lower()
+        if not email:
+            raise ValueError("Stripe checkout session does not include a customer email.")
+
+        meta = session.get("metadata") or {}
+        tier = meta.get("tier", "shield")
+        if tier not in ("shield", "quant"):
+            tier = "shield"
+        founding = str(meta.get("founding", "false")).lower() == "true"
+
+        raw_key = f"pe_live_{secrets.token_urlsafe(24)}"
+        sub = self.store.upsert_subscriber(
+            email=email,
+            tier=tier,
+            status="active",
+            api_key_hash=hash_value(raw_key),
+            stripe_customer_id=session.get("customer"),
+            stripe_subscription_id=session.get("subscription"),
+            founding=founding,
+        )
+        self.store.record_checkout_claim(
+            session_id=clean_sid,
+            subscriber_id=sub["id"],
+            email=email,
+            tier=tier,
+        )
+        return {
+            "status": "claimed",
+            "email": email,
+            "tier": tier,
+            "founding": founding,
+            "api_key": raw_key,
+        }
+
     def handle_webhook_event(self, event: dict[str, Any]) -> dict[str, Any]:
         etype = event.get("type", "")
         obj = (event.get("data") or {}).get("object") or {}
@@ -171,6 +252,16 @@ class BillingService:
             if tier not in ("shield", "quant"):
                 tier = "shield"
             founding = str(meta.get("founding", "false")).lower() == "true"
+
+            session_id = str(obj.get("id") or "").strip()
+            if session_id and self.store.get_checkout_claim(session_id) is not None:
+                self.store.update_subscriber_by_stripe(
+                    stripe_subscription_id=obj.get("subscription"),
+                    stripe_customer_id=obj.get("customer"),
+                    tier=tier,
+                    status="active",
+                )
+                return {"status": "already_claimed", "tier": tier}
 
             raw_key = f"pe_live_{secrets.token_urlsafe(24)}"
             sub = self.store.upsert_subscriber(

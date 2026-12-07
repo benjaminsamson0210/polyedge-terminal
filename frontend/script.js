@@ -43,19 +43,30 @@ function showUmaAlert(msg) {
 }
 
 // ── Navigation Tabs ──────────────────────────────────────────────────────────
-document.querySelectorAll(".tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const target = btn.dataset.tab;
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    document.querySelectorAll(".tab-panel").forEach((panel) => {
-      panel.classList.toggle("hidden", panel.id !== `tab-${target}`);
-    });
-    if (target === "disputes" && !state.disputes.length) loadDisputes();
-    if (target === "fills") loadFillLogs();
-    if (target === "pricing") loadSeatStatus();
+function switchTab(target) {
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === target);
   });
+  document.querySelectorAll(".tab-panel").forEach((panel) => {
+    panel.classList.toggle("hidden", panel.id !== `tab-${target}`);
+  });
+  if (target === "disputes" && !state.disputes.length) loadDisputes();
+  if (target === "fills") loadFillLogs();
+  if (target === "pricing") loadSeatStatus();
+}
+
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
+
+const umaUpgradeBtn = el("umaUpgradeBtn");
+if (umaUpgradeBtn) {
+  umaUpgradeBtn.addEventListener("click", () => {
+    switchTab("pricing");
+    const input = el("shieldEmailInput");
+    if (input) input.focus();
+  });
+}
 
 // ── Tab 1: Free UMA Trap Checker ─────────────────────────────────────────────
 async function runUmaAudit(payload) {
@@ -72,6 +83,19 @@ async function runUmaAudit(payload) {
     });
     const data = await res.json();
     if (!res.ok) {
+      if (res.status === 429) {
+        const banner = el("umaAlert");
+        banner.innerHTML = `${escapeHtml(data.detail || "Free daily limit reached.")} <button id="rateLimitUpgradeBtn" class="btn btn-primary btn-sm" style="margin-left:10px;">Claim Founding Shield ($24/mo) &rarr;</button>`;
+        banner.classList.remove("hidden");
+        const upgradeBtn = el("rateLimitUpgradeBtn");
+        if (upgradeBtn) {
+          upgradeBtn.addEventListener("click", () => {
+            switchTab("pricing");
+            if (el("shieldEmailInput")) el("shieldEmailInput").focus();
+          });
+        }
+        return;
+      }
       showUmaAlert(data.detail || "UMA rule audit failed.");
       return;
     }
@@ -129,7 +153,7 @@ el("checkUmaBtn").addEventListener("click", () => {
     showUmaAlert("Paste a Polymarket URL or event slug, or click 'Load Live Trap Example'.");
     return;
   }
-  runUmaAudit({ url_or_slug: val, use_llm: false });
+  runUmaAudit({ url_or_slug: val, use_llm: true });
 });
 
 el("loadTrapExampleBtn").addEventListener("click", () => {
@@ -269,7 +293,7 @@ async function startCheckout(tier, emailInputId) {
         email,
         tier,
         founding: true,
-        success_url: `${window.location.origin}/?checkout=success`,
+        success_url: `${window.location.origin}/?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${window.location.origin}/?checkout=canceled`,
       }),
     });
@@ -604,3 +628,79 @@ el("scanBtn").addEventListener("click", runScan);
 initSnapshots();
 refreshPortfolio();
 loadSeatStatus();
+
+async function handleCheckoutReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const status = params.get("checkout");
+  const sessionId = params.get("session_id");
+  const banner = el("checkoutBanner");
+  if (!banner || !status) return;
+
+  if (status === "canceled") {
+    banner.innerHTML = `
+      <div class="panel-header">
+        <strong>Checkout Canceled</strong>
+        <button id="dismissCheckoutBtn" class="btn btn-ghost btn-sm">Dismiss</button>
+      </div>
+      <p class="hero-sub">No card was charged. Founding 25 cohort pricing remains open in the Pricing tab.</p>
+    `;
+    banner.classList.remove("hidden");
+    el("dismissCheckoutBtn").addEventListener("click", () => banner.classList.add("hidden"));
+    window.history.replaceState({}, "", "/");
+    return;
+  }
+
+  if (status === "success" && sessionId) {
+    window.history.replaceState({}, "", "/?checkout=complete");
+    banner.innerHTML = `<div class="hero-sub">Verifying your Stripe payment and provisioning your API key...</div>`;
+    banner.classList.remove("hidden");
+    try {
+      const res = await fetch("/api/billing/claim-key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        banner.innerHTML = `
+          <div class="panel-header">
+            <strong>Key Provisioning Notice</strong>
+            <button id="dismissCheckoutBtn" class="btn btn-ghost btn-sm">Dismiss</button>
+          </div>
+          <p class="hero-sub">${escapeHtml(data.detail || "Unable to reveal key automatically.")}</p>
+        `;
+        el("dismissCheckoutBtn").addEventListener("click", () => banner.classList.add("hidden"));
+        return;
+      }
+      el("umaApiKeyInput").value = data.api_key;
+      banner.innerHTML = `
+        <div class="panel-header">
+          <div>
+            <h2>Welcome to PolyEdge ${escapeHtml(String(data.tier || "").toUpperCase())}${data.founding ? " (Founding 25)" : ""}</h2>
+            <p class="hero-sub">Save this API key now — for security, it is shown only once. Auto-filled into your Rule-Trap Checker above.</p>
+          </div>
+          <span class="badge badge-LOW">Active</span>
+        </div>
+        <div class="checker-form" style="margin-top:10px;">
+          <input id="claimedKeyDisplay" type="text" readonly class="mono" value="${escapeHtml(data.api_key)}" />
+          <button id="copyClaimedKeyBtn" class="btn btn-success">Copy API Key</button>
+          <button id="dismissCheckoutBtn" class="btn btn-ghost btn-sm">Dismiss</button>
+        </div>
+      `;
+      el("copyClaimedKeyBtn").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(data.api_key);
+          el("copyClaimedKeyBtn").textContent = "Copied!";
+        } catch {
+          el("claimedKeyDisplay").select();
+        }
+      });
+      el("dismissCheckoutBtn").addEventListener("click", () => banner.classList.add("hidden"));
+      loadSeatStatus();
+    } catch (err) {
+      banner.innerHTML = `<p class="hero-sub">Network error claiming API key: ${escapeHtml(err.message)}</p>`;
+    }
+  }
+}
+
+handleCheckoutReturn();

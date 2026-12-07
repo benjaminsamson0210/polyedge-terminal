@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PolyEdge Terminal — UMA Rule-Trap Shield &amp; Polymarket Quant Scanner</title>
+  <meta name="description" content="Audit Polymarket rules for hidden UMA oracle, cutoff, and 50/50 void traps. Net-of-fee MILP/KL-Bregman arb sizing and zero-custody MIT local SDK." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PolyEdge Terminal — Dodge Polymarket UMA Rule Traps" />
+  <meta property="og:description" content="3 free UMA rule-trap audits/day, 10-case dispute archive, live CLOB fill-survival logs, and non-custodial local execution SDK." />
+  <meta property="og:url" content="https://polyedge-terminal-three.vercel.app" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PolyEdge Terminal — Polymarket UMA Rule-Trap Auditor &amp; Quant Scanner" />
+  <meta name="twitter:description" content="Inspect quoted UMA settlement rule diffs side-by-side before sizing. Zero private keys ever uploaded." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -24,6 +32,8 @@
       </div>
       <div class="status-pill" id="engineStatus">Non-Custodial &bull; Engine Ready</div>
     </header>
+
+    <div id="checkoutBanner" class="panel hidden" style="margin-bottom:16px;"></div>
 
     <nav class="tab-bar" role="tablist">
       <button class="tab-btn active" data-tab="checker">1. Free UMA Trap Checker</button>
@@ -59,6 +69,10 @@
         </div>
         <p id="umaPlainSummary" class="summary-callout"></p>
         <div id="umaQuotesList" class="quotes-grid"></div>
+        <div id="umaUpgradeCta" class="meta-row" style="margin-top:14px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <span class="meta-tag">3 free uncached checks/day &bull; Need unlimited REST API or CLOB sizing?</span>
+          <button id="umaUpgradeBtn" class="btn btn-primary btn-sm">Unlock Founding Shield ($24/mo) or Quant ($69/mo) &rarr;</button>
+        </div>
       </div>
     </section>
 

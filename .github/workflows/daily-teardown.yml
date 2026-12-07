@@ -1,0 +1,23 @@
+name: Daily UMA Teardown Generator
+
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+jobs:
+  generate-teardown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install minimal dependencies
+        run: pip install -r requirements.txt
+      - name: Generate daily teardown post
+        run: |
+          python scripts/generate_daily_teardown.py
+          LATEST=$(ls -t data/daily_teardowns/*.md | grep -E '[0-9]{4}-[0-9]{2}-[0-9]{2}-teardown\.md$' | head -n 1)
+          echo "### Latest Daily Teardown: $LATEST" >> "$GITHUB_STEP_SUMMARY"
+          cat "$LATEST" >> "$GITHUB_STEP_SUMMARY"

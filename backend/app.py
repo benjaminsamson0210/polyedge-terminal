@@ -1,18 +1,27 @@
 from __future__ import annotations
 
+import hmac
 import json
 import os
 from pathlib import Path
+import time
 from typing import Any, Literal
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend.billing import BillingService, QuantCohortFullError, verify_stripe_signature
+from backend.billing import (
+    BillingService,
+    CheckoutAlreadyClaimedError,
+    CheckoutNotPaidError,
+    QuantCohortFullError,
+    verify_stripe_signature,
+)
 from backend.constraint_extractor import extract_all_constraints, group_markets_into_clusters
 from backend.fill_survival import FillSurvivalLogger
 from backend.models import (
+    ArbitrageOpportunity,
     ExecutePaperRequest,
     Market,
     PaperPortfolio,
@@ -22,11 +31,13 @@ from backend.models import (
     ScanResponse,
     ScanSummary,
     SettlePaperRequest,
+    WorldStateVerification,
 )
 from backend.paper_trader import PaperTrader
 from backend.polymarket_client import (
     fetch_event_by_slug,
     fetch_live_markets,
+    fetch_token_ask_depth_usdc,
     list_snapshots,
     load_snapshot,
     parse_polymarket_payload,
@@ -184,8 +195,19 @@ class CheckoutRequest(BaseModel):
     email: str
     tier: Literal["shield", "quant"] = "shield"
     founding: bool = True
-    success_url: str = "http://127.0.0.1:8010/?checkout=success"
+    success_url: str = "http://127.0.0.1:8010/?checkout=success&session_id={CHECKOUT_SESSION_ID}"
     cancel_url: str = "http://127.0.0.1:8010/?checkout=canceled"
+
+
+class ClaimKeyRequest(BaseModel):
+    session_id: str
+
+
+class CronFillSurvivalRequest(BaseModel):
+    limit: int = Field(default=8, ge=1, le=25)
+    wait_15s: bool = True
+    wait_30s: bool = True
+    budget_usdc: float = Field(default=250.0, gt=0.0, le=10000.0)
 
 
 class PortalRequest(BaseModel):
@@ -331,6 +353,129 @@ def create_billing_portal(req: PortalRequest) -> dict[str, Any]:
     if not sub or not sub.get("stripe_customer_id"):
         raise HTTPException(status_code=404, detail="No Stripe customer found for that email.")
     return billing.create_portal_session(customer_id=sub["stripe_customer_id"], return_url=req.return_url)
+
+
+@app.post("/api/billing/claim-key")
+def claim_checkout_api_key(req: ClaimKeyRequest) -> dict[str, Any]:
+    try:
+        return billing.claim_checkout_key(req.session_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except CheckoutNotPaidError as exc:
+        raise HTTPException(status_code=402, detail=str(exc)) from exc
+    except CheckoutAlreadyClaimedError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/internal/cron/fill-survival")
+def run_fill_survival_cron(
+    req: CronFillSurvivalRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    expected = (os.environ.get("POLYEDGE_CRON_SECRET") or os.environ.get("CRON_SECRET") or "").strip()
+    if not expected:
+        raise HTTPException(status_code=500, detail="POLYEDGE_CRON_SECRET not configured.")
+    token = ""
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+    if not token or not hmac.compare_digest(token, expected):
+        raise HTTPException(status_code=401, detail="Unauthorized cron request.")
+
+    try:
+        live_markets = fetch_live_markets(limit=req.limit)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    market_by_id = {m.id: m for m in live_markets}
+    scan = run_scan(
+        ScanRequest(
+            source="upload",
+            payload={"markets": [m.model_dump() for m in live_markets]},
+            execution_mode="taker",
+            use_llm=False,
+            budget_usdc=req.budget_usdc,
+            min_roi_pct=0.1,
+        )
+    )
+
+    targets: list[tuple[ArbitrageOpportunity, str, list[str]]] = []
+    for opp in scan.opportunities:
+        if opp.guaranteed_profit > 0 and not opp.blocked_from_auto_exec and opp.legs:
+            tokens: list[str] = []
+            cat = "negrisk"
+            for leg in opp.legs:
+                mkt = market_by_id.get(leg.market_id)
+                if mkt:
+                    cat = mkt.category or cat
+                    if len(mkt.clob_token_ids) >= 2:
+                        tokens.append(mkt.clob_token_ids[0 if leg.side == "BUY_YES" else 1])
+            if tokens:
+                targets.append((opp, cat, tokens))
+        if len(targets) >= 3:
+            break
+
+    # Fallback when live markets are within the arb-free polytope: monitor real live CLOB liquidity
+    if not targets:
+        candidates: list[tuple[float, Market]] = []
+        for m in live_markets:
+            if not m.clob_token_ids:
+                continue
+            depth = sum(lvl.price * lvl.size for lvl in m.yes_book.asks)
+            if depth > 0:
+                candidates.append((depth, m))
+        candidates.sort(key=lambda item: item[0], reverse=True)
+        for depth, m in candidates[:2]:
+            mon_opp = ArbitrageOpportunity(
+                id=f"live-clob-{m.id[:16]}",
+                cluster_id=m.event_id or m.id,
+                arb_type="NONE",
+                title=m.question[:120],
+                execution_mode="taker",
+                market_ids=[m.id],
+                constraint_ids=[],
+                legs=[],
+                total_cost=round(depth, 2),
+                total_fees=0.0,
+                guaranteed_min_payout=0.0,
+                guaranteed_profit=0.0,
+                guaranteed_roi_pct=0.0,
+                kl_divergence_to_polytope=0.0,
+                fair_marginals={m.id: m.yes_mid},
+                market_mids={m.id: m.yes_mid},
+                resolution_risk="LOW",
+                risk_notes="Live CLOB ask-depth liquidity monitor (arb-free check).",
+                blocked_from_auto_exec=False,
+                verification=WorldStateVerification(
+                    method="exact_enumeration",
+                    num_markets=1,
+                    worst_case_payout=0.0,
+                    best_case_payout=0.0,
+                    guaranteed_profit=0.0,
+                ),
+            )
+            targets.append((mon_opp, m.category or "general", [m.clob_token_ids[0]]))
+
+    recorded: list[tuple[str, list[str]]] = []
+    for opp, cat, tokens in targets:
+        sid = fill_logger.log_t0(opp, category=cat)
+        recorded.append((sid, tokens))
+
+    if recorded and req.wait_15s:
+        time.sleep(15)
+        for sid, tokens in recorded:
+            d15 = fetch_token_ask_depth_usdc(tokens)
+            fill_logger.record_recheck(sid, 15, d15)
+
+    if recorded and req.wait_30s:
+        time.sleep(15)
+        for sid, tokens in recorded:
+            d30 = fetch_token_ask_depth_usdc(tokens)
+            fill_logger.record_recheck(sid, 30, d30)
+
+    snapshots = [store.get_fill_snapshot(sid) for sid, _ in recorded]
+    return {"logged": len(snapshots), "snapshots": snapshots}
 
 
 @app.post("/api/webhooks/stripe")

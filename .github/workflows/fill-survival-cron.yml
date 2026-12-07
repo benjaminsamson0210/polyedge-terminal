@@ -1,0 +1,24 @@
+name: Fill Survival Cron Logger
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+jobs:
+  log-fill-survival:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger PolyEdge Live CLOB Fill-Survival Logger
+        env:
+          POLYEDGE_CRON_SECRET: ${{ secrets.POLYEDGE_CRON_SECRET }}
+        run: |
+          if [ -z "$POLYEDGE_CRON_SECRET" ]; then
+            echo "POLYEDGE_CRON_SECRET secret is missing"
+            exit 1
+          fi
+          curl --fail-with-body -sS -m 75 -X POST \
+            "https://polyedge-terminal-three.vercel.app/api/internal/cron/fill-survival" \
+            -H "Authorization: Bearer $POLYEDGE_CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{"limit": 8, "wait_15s": true, "wait_30s": true}'
