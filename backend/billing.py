@@ -152,10 +152,14 @@ class BillingService:
                 "portal_url": None,
                 "message": "Set STRIPE_SECRET_KEY to generate live Stripe Customer Portal links.",
             }
+        payload = {"customer": customer_id, "return_url": return_url}
+        portal_cfg = os.environ.get("STRIPE_PORTAL_CONFIGURATION_ID", "").strip()
+        if portal_cfg:
+            payload["configuration"] = portal_cfg
         with httpx.Client(timeout=15.0) as client:
             resp = client.post(
                 "https://api.stripe.com/v1/billing_portal/sessions",
-                data={"customer": customer_id, "return_url": return_url},
+                data=payload,
                 auth=(stripe_key, ""),
             )
             resp.raise_for_status()
