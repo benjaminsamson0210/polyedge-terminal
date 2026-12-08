@@ -210,3 +210,26 @@ def fetch_token_ask_depth_usdc(token_ids: list[str], timeout: float = 8.0) -> fl
     except (httpx.HTTPError, ValueError):
         return 0.0
     return round(min(leg_depths), 2) if leg_depths else 0.0
+
+
+def fetch_active_events_raw(limit: int = 40) -> list[dict[str, Any]]:
+    """Fetch top active Polymarket events by 24h volume without CLOB book overhead."""
+    try:
+        with httpx.Client(verify=True, timeout=10.0, headers={"User-Agent": "PolyEdgeTerminal/1.0"}) as client:
+            resp = client.get(
+                GAMMA_EVENTS_URL,
+                params={
+                    "active": "true",
+                    "closed": "false",
+                    "limit": limit,
+                    "order": "volume24hr",
+                    "ascending": "false",
+                },
+            )
+            resp.raise_for_status()
+            events = resp.json()
+            return events if isinstance(events, list) else []
+    except httpx.ConnectError as exc:
+        raise RuntimeError(f"Live Polymarket API unreachable ({exc}).") from exc
+    except httpx.HTTPError as exc:
+        raise RuntimeError(f"Polymarket API lookup failed: {exc}") from exc

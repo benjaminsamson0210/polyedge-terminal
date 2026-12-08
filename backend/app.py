@@ -35,6 +35,7 @@ from backend.models import (
 )
 from backend.paper_trader import PaperTrader
 from backend.polymarket_client import (
+    fetch_active_events_raw,
     fetch_event_by_slug,
     fetch_live_markets,
     fetch_token_ask_depth_usdc,
@@ -280,6 +281,58 @@ def get_dispute_archive() -> dict[str, Any]:
         return {"disputes": []}
     disputes = json.loads(DISPUTE_ARCHIVE_PATH.read_text(encoding="utf-8"))
     return {"disputes": disputes}
+
+
+@app.get("/api/v1/live-traps")
+def get_live_uma_traps(limit: int = 40, max_results: int = 10) -> dict[str, Any]:
+    safe_limit = min(max(limit, 1), 60)
+    safe_max = min(max(max_results, 1), 25)
+    try:
+        events = fetch_active_events_raw(limit=safe_limit)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    rank_map = {"LOW": 0, "MEDIUM": 1, "HIGH": 2}
+    traps: list[dict[str, Any]] = []
+    for evt in events:
+        slug = str(evt.get("slug") or "").strip()
+        if not slug:
+            continue
+        title = str(evt.get("title") or slug)
+        vol24 = float(evt.get("volume24hr") or evt.get("volume") or 0.0)
+        markets = parse_polymarket_payload([evt])
+        if not markets:
+            continue
+        audit = audit_market_resolution(
+            markets[0],
+            sibling_markets=markets[1:],
+            use_llm=False,
+            store=None,
+        )
+        if audit.resolution_risk in ("HIGH", "MEDIUM") and audit.quoted_evidence:
+            traps.append(
+                {
+                    "slug": slug,
+                    "title": title,
+                    "polymarket_url": f"https://polymarket.com/event/{slug}",
+                    "volume_24hr": round(vol24, 2),
+                    "num_markets": len(markets),
+                    "resolution_risk": audit.resolution_risk,
+                    "risk_score": audit.risk_score,
+                    "plain_english_summary": audit.plain_english_summary,
+                    "quoted_evidence": [q.model_dump() for q in audit.quoted_evidence],
+                }
+            )
+
+    traps.sort(
+        key=lambda item: (rank_map.get(item["resolution_risk"], 0), item["risk_score"], item["volume_24hr"]),
+        reverse=True,
+    )
+    return {
+        "events_scanned": len(events),
+        "traps_found": len(traps),
+        "traps": traps[:safe_max],
+    }
 
 
 @app.get("/api/v1/fill-logs")

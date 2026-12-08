@@ -109,7 +109,7 @@ def assess_resolution_risk(m_a: Market, m_b: Market) -> tuple[RiskLevel, str]:
         risk = "MEDIUM"
         notes.append(f"Different resolution sources: '{m_a.resolution_source}' vs '{m_b.resolution_source}'.")
 
-    if "differ" in desc_b or "differ" in desc_a:
+    if re.search(r"\bdiffers?\s+from\b", desc_a) or re.search(r"\bdiffers?\s+from\b", desc_b):
         if risk != "HIGH":
             risk = "HIGH"
         notes.append("Description explicitly flags divergent settlement mechanics.")
