@@ -94,6 +94,13 @@ _SCHEMA_STATEMENTS = [
         claimed_at TEXT NOT NULL
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS bot_state (
+        key TEXT PRIMARY KEY,
+        value_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )
+    """,
 ]
 
 
@@ -478,3 +485,22 @@ class PolyEdgeStore:
         row = self.get_checkout_claim(clean_sid)
         assert row is not None
         return row
+
+    # ── Automation Bot State ─────────────────────────────────────────────────
+    def get_bot_state(self, key: str) -> dict[str, Any] | None:
+        row = self._fetchone("SELECT value_json FROM bot_state WHERE key = ?", (key.strip(),))
+        if not row:
+            return None
+        return json.loads(row["value_json"])
+
+    def set_bot_state(self, key: str, value: dict[str, Any]) -> None:
+        self._exec(
+            """
+            INSERT INTO bot_state (key, value_json, updated_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(key) DO UPDATE SET
+                value_json = excluded.value_json,
+                updated_at = excluded.updated_at
+            """,
+            (key.strip(), json.dumps(value), _utc_now_iso()),
+        )
